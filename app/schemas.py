@@ -66,6 +66,10 @@ class TaskEstimate(BaseModel):
     summary: str = Field("", description="One-line description of what is being priced")
     category: str = Field("general", description="Short free-form label for the task type")
     currency: str = Field("CAD", description="Currency of the estimate")
+    onsite: bool = Field(
+        True,
+        description="True if a tasker must physically attend/travel; False for remote/online tasks",
+    )
     components: List[CostComponent] = Field(default_factory=list)
     price_low: Optional[float] = None
     price_typical: Optional[float] = None

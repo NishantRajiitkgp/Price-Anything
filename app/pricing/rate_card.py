@@ -50,15 +50,15 @@ RATE_CARD: dict[Category, dict[SkillLevel, float]] = {
     Category.gardening: {SkillLevel.junior: 25, SkillLevel.mid: 40, SkillLevel.senior: 65},
     Category.painting: {SkillLevel.junior: 35, SkillLevel.mid: 50, SkillLevel.senior: 72},
     Category.pet_care: {SkillLevel.junior: 22, SkillLevel.mid: 30, SkillLevel.senior: 42},
-    # --- Digital / skilled tasks ---
-    Category.web_development: {SkillLevel.junior: 40, SkillLevel.mid: 65, SkillLevel.senior: 110},
-    Category.design: {SkillLevel.junior: 28, SkillLevel.mid: 48, SkillLevel.senior: 80},
-    Category.writing: {SkillLevel.junior: 30, SkillLevel.mid: 50, SkillLevel.senior: 85},
-    Category.marketing: {SkillLevel.junior: 35, SkillLevel.mid: 60, SkillLevel.senior: 100},
-    Category.admin: {SkillLevel.junior: 20, SkillLevel.mid: 33, SkillLevel.senior: 55},
-    Category.photography_video: {SkillLevel.junior: 45, SkillLevel.mid: 80, SkillLevel.senior: 140},
-    Category.tutoring: {SkillLevel.junior: 30, SkillLevel.mid: 48, SkillLevel.senior: 75},
-    Category.events: {SkillLevel.junior: 28, SkillLevel.mid: 45, SkillLevel.senior: 70},
+    # --- Digital / skilled tasks (consumer gig rates, not agency) ---
+    Category.web_development: {SkillLevel.junior: 30, SkillLevel.mid: 45, SkillLevel.senior: 75},
+    Category.design: {SkillLevel.junior: 25, SkillLevel.mid: 38, SkillLevel.senior: 60},
+    Category.writing: {SkillLevel.junior: 25, SkillLevel.mid: 40, SkillLevel.senior: 65},
+    Category.marketing: {SkillLevel.junior: 28, SkillLevel.mid: 45, SkillLevel.senior: 75},
+    Category.admin: {SkillLevel.junior: 18, SkillLevel.mid: 28, SkillLevel.senior: 45},
+    Category.photography_video: {SkillLevel.junior: 40, SkillLevel.mid: 68, SkillLevel.senior: 115},
+    Category.tutoring: {SkillLevel.junior: 28, SkillLevel.mid: 42, SkillLevel.senior: 65},
+    Category.events: {SkillLevel.junior: 25, SkillLevel.mid: 40, SkillLevel.senior: 62},
     # --- White-collar / professional services ---
     Category.accounting: {SkillLevel.junior: 40, SkillLevel.mid: 70, SkillLevel.senior: 120},
     Category.legal: {SkillLevel.junior: 90, SkillLevel.mid: 175, SkillLevel.senior: 300},
@@ -83,8 +83,13 @@ COMPLEXITY_MULTIPLIER: dict[Complexity, float] = {
 # $20 as a realistic marketplace floor so "simple" tasks are never priced below it.
 MIN_HOURLY_RATE: float = 20.0
 
-# Minimum total job price (CAD). Most taskers have a small-job minimum / call-out.
+# Minimum total job price (CAD) for ON-SITE work. Taskers have a small-job minimum /
+# call-out fee because they have to travel to you.
 MIN_JOB_PRICE: float = 35.0
+
+# Minimum total job price (CAD) for REMOTE / online work (video call, phone, digital
+# delivery). No travel, so the floor is just a token minimum for the tasker's time.
+MIN_REMOTE_JOB_PRICE: float = 10.0
 
 
 def get_hourly_rate(category: Category, skill_level: SkillLevel) -> float:

@@ -1,4 +1,5 @@
 from app.config import settings
+from app.pricing.rate_card import MIN_JOB_PRICE, MIN_REMOTE_JOB_PRICE
 from app.schemas import CostComponent, PredictResponse, TaskEstimate
 
 
@@ -44,8 +45,11 @@ def estimate_price(task: str, est: TaskEstimate) -> PredictResponse:
     else:
         typical = (low + high) / 2
 
-    low_r = _round_price(low)
-    high_r = _round_price(high)
+    # On-site jobs carry a call-out minimum (travel); remote jobs only a token floor.
+    floor = MIN_JOB_PRICE if est.onsite else MIN_REMOTE_JOB_PRICE
+
+    low_r = max(_round_price(low), floor)
+    high_r = max(_round_price(high), low_r)
     typical_r = min(max(_round_price(typical), low_r), high_r)
 
     return PredictResponse(

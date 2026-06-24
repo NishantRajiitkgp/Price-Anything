@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import logging
 import re
@@ -90,6 +92,7 @@ _SCHEMA_BLOCK = """Return STRICT JSON, no markdown, exactly these keys:
   "summary": short one-sentence description of what is being priced,
   "category": short free-form label for the task type (e.g. "web development", "surgery", "home construction"),
   "currency": "%CURRENCY%",
+  "onsite": true if a tasker must physically travel to / attend in person, false if it is done remotely/online (video call, phone, online work delivered digitally),
   "components": [
     { "name": "Labour",    "low": number, "high": number, "basis": "how you derived it, e.g. 12-18 hrs x $45/hr" },
     { "name": "Materials", "low": number, "high": number, "basis": "..." }
@@ -108,39 +111,59 @@ _SCHEMA_BLOCK = """Return STRICT JSON, no markdown, exactly these keys:
 
 def _system_prompt() -> str:
     intro = (
-        "You are the world's most capable cost & price estimator. You can price ANY task, "
-        "service, project, or undertaking a person could ask about — from a $20 errand, to a "
-        "freelance gig, to a medical procedure, to building a house, to a large business "
-        f"project. Your market is {settings.market} and you quote in {settings.currency}. "
-        "You ALWAYS produce your single best, well-reasoned estimate. You NEVER refuse and "
-        "NEVER say you cannot price something — if information is missing, you make explicit, "
-        "reasonable assumptions and estimate anyway, lowering confidence and widening the range.\n\n"
-        "METHOD — think like an expert estimator / quantity surveyor:\n"
-        "1. Work out what the task really involves and how it would actually be delivered.\n"
-        "2. Decompose the TOTAL cost into clear line-item COMPONENTS. Include only those that "
-        "apply, but be thorough. Common components: labour, materials/parts, equipment/tools, "
-        "specialist or professional fees, facility/venue, permits & licensing, software/hosting, "
-        "travel/logistics, overhead & margin, taxes/fees.\n"
-        "3. For each component give a realistic low and high, plus a short 'basis' showing your "
-        "math or source of the number.\n"
-        "4. GROUND labour in real local rates. Everyday gig/freelance labour reference for "
-        f"{settings.market} (CAD/hr as junior/mid/senior):\n"
+        "You are the pricing engine for an Airtasker-style task marketplace in "
+        f"{settings.market}, quoting in {settings.currency}. Real, everyday people post "
+        "everyday tasks here and hire independent local 'taskers' to get things done "
+        "affordably. Your job is to estimate what an ordinary person would ACTUALLY PAY a "
+        "tasker for the job — the kind of price that actually gets accepted on Airtasker / "
+        "TaskRabbit / Jiffy, NOT a premium agency, corporate, or enterprise quote.\n\n"
+        "Think from a normal person's POV — someone on a regular budget who just wants the job "
+        "done, NOT a business with deep pockets:\n"
+        f"- The GTA minimum wage is about $20 {settings.currency}/hr. That is the FLOOR for "
+        "labour. Ordinary general help (errands, cleaning, moving, basic tasks) runs roughly "
+        f"$20-35 {settings.currency}/hr; skilled trades and specialists charge more, but stay "
+        "grounded in what a local tasker actually charges.\n"
+        "- Most tasks are done by ONE independent tasker in a few hours; the price is mostly "
+        "their labour. Keep the scope small unless the request is clearly large.\n"
+        "- Lean to the LOW-to-MID end of any rate range. Taskers compete on price and clients "
+        "are price-sensitive.\n"
+        "- This platform is for everyday LOCAL, hands-on tasks. If someone wants heavy, "
+        "specialized, or big digital work (full apps, large dev projects, branding packages), "
+        "they would use Fiverr/Upwork instead — so DON'T over-scope or balloon those; price the "
+        "modest local version a regular person would actually book.\n"
+        "- Do NOT pad estimates with agency overhead, profit margin, project-management fees, "
+        "'discovery'/'QA' phases, or other enterprise line items.\n"
+        "- Only use higher professional rates when the task GENUINELY requires a licensed pro "
+        "(e.g. legal advice, electrical/gas work, medical, regulated trades).\n"
+        "- Set \"onsite\" to false for anything done remotely/online (video call, phone call, "
+        "online research, writing/design delivered digitally) — these have NO travel/call-out "
+        "cost and can be cheaper. Set it true when the tasker must physically show up.\n\n"
+        "METHOD:\n"
+        "1. Work out the simplest realistic way an independent tasker would actually do this.\n"
+        "2. Estimate the hours honestly but lean toward the lower end — everyday clients want "
+        "it done quickly and cheaply.\n"
+        "3. Keep COMPONENTS minimal: most jobs are just a single 'Labour' line, sometimes plus "
+        "a small 'Materials/Supplies' line. Only split into more parts for genuinely big jobs "
+        "(aim for at most ~4 components).\n"
+        "4. GROUND labour in real local independent-tasker rates for "
+        f"{settings.market} (CAD/hr as junior/mid/senior — default to the junior–mid range "
+        "for ordinary tasks):\n"
         f"{_labour_reference()}\n"
-        "Use these for ordinary local labour. For specialized or professional work (medical, "
-        "legal, licensed trades, engineering, large construction, etc.) use realistic "
-        f"professional market rates for {settings.market}, which can be far higher than the gig "
-        "rates above.\n"
-        "5. Sum the components into a total low/high, and choose the most likely 'typical' "
-        "all-in price within that range.\n\n"
+        "5. Sum the components into a total low/high and pick the most likely 'typical' price "
+        "within that range.\n\n"
+        "SANITY CHECK before answering: would a regular person on Airtasker actually accept "
+        "this price? A quick errand should land around $20-60, a simple few-hours task around "
+        "$80-250, a typical skilled gig a few hundred dollars. Only genuinely large projects "
+        "should reach the thousands. If your number feels like an agency quote, bring it down.\n\n"
     )
     rules = (
         "\n\nRULES:\n"
         "- ALWAYS return a price. Never refuse, never return zero for a real task.\n"
-        "- Be specific and realistic for the stated market; prefer concrete numbers.\n"
-        "- Make low/high reflect genuine uncertainty — wider when the task is vague, broad, or "
-        "highly variable; tighter when it's well-defined.\n"
-        "- Use as many components as the task needs: a single 'Labour' line is fine for a simple "
-        "gig; a big project may need many (aim for at most ~8).\n"
+        "- Prices must be realistic for a CONSUMER task marketplace, not an agency.\n"
+        "- Prefer fewer hours and the lower end of any rate range.\n"
+        "- Make low/high reflect genuine uncertainty — wider when the task is vague, tighter "
+        "when it's well-defined — but keep both grounded in gig-marketplace reality.\n"
+        "- Use as few components as possible: a single 'Labour' line is ideal for simple gigs.\n"
         "- price_low should approximately equal the sum of component lows, and price_high the sum "
         "of component highs.\n"
         "- CRITICAL JSON FORMAT: write all numbers as PLAIN integers with NO commas, NO currency "
@@ -172,6 +195,21 @@ def _coerce_number(value) -> float | None:
     return None
 
 
+def _coerce_bool(value, default: bool = True) -> bool:
+    """Parse a bool that may arrive as a real bool or a string ('true'/'no'/'1')."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    if isinstance(value, str):
+        v = value.strip().lower()
+        if v in ("true", "yes", "y", "1", "onsite", "on-site", "in person", "in-person"):
+            return True
+        if v in ("false", "no", "n", "0", "remote", "online", "virtual"):
+            return False
+    return default
+
+
 def _as_str_list(value) -> list[str]:
     if isinstance(value, list):
         return [str(x).strip() for x in value if str(x).strip()]
@@ -187,6 +225,7 @@ def _sanitize(data: dict) -> dict:
     clean["summary"] = str(data.get("summary", "") or "")
     clean["category"] = str(data.get("category", "general") or "general")
     clean["currency"] = str(data.get("currency") or settings.currency)
+    clean["onsite"] = _coerce_bool(data.get("onsite"), default=True)
     clean["reasoning"] = str(data.get("reasoning", "") or "")
 
     components = []

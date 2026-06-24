@@ -25,7 +25,22 @@ This means you can tune pricing by editing the rate card — no prompt-tweaking,
 
 1. Create and activate a virtual environment, then install deps:
 
+**macOS / Linux** (use `python3` / `pip3` — macOS has no `pip`/`python` by default):
+
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+After activating the venv, `python` and `pip` work directly. Run `deactivate` when you're done.
+
+**Windows:**
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
