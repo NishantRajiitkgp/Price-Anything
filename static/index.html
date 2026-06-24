@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Price Anything — GTA Estimator</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-soft: #121a33;
+      --card: #161f3d;
+      --card-2: #1b264a;
+      --line: #283256;
+      --text: #e7ecf7;
+      --muted: #97a3c2;
+      --brand: #6d8bff;
+      --brand-2: #9b6dff;
+      --green: #41d39a;
+      --amber: #ffce5c;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: radial-gradient(1200px 600px at 80% -10%, #1c2550 0%, transparent 60%),
+                  radial-gradient(900px 500px at -10% 10%, #221a4a 0%, transparent 55%),
+                  var(--bg);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; }
+    .header { text-align: center; margin-bottom: 28px; }
+    .badge {
+      display: inline-block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--brand); background: rgba(109,139,255,.12);
+      border: 1px solid rgba(109,139,255,.3); padding: 6px 12px; border-radius: 999px;
+    }
+    h1 {
+      font-size: 30px; margin: 16px 0 8px;
+      background: linear-gradient(90deg, var(--brand), var(--brand-2));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .sub { color: var(--muted); margin: 0; font-size: 15px; }
+
+    .panel {
+      background: linear-gradient(180deg, var(--card), var(--bg-soft));
+      border: 1px solid var(--line); border-radius: 18px; padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    textarea {
+      width: 100%; min-height: 110px; resize: vertical; padding: 14px 16px;
+      background: #0e1530; color: var(--text); border: 1px solid var(--line);
+      border-radius: 12px; font-size: 15px; font-family: inherit; outline: none;
+    }
+    textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(109,139,255,.15); }
+    .row { display: flex; gap: 12px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+    button {
+      background: linear-gradient(90deg, var(--brand), var(--brand-2));
+      color: white; border: 0; padding: 12px 22px; border-radius: 12px;
+      font-size: 15px; font-weight: 600; cursor: pointer; transition: transform .05s ease, opacity .2s;
+    }
+    button:hover { opacity: .92; }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .examples { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      font-size: 13px; color: var(--muted); background: #0e1530; border: 1px solid var(--line);
+      padding: 7px 12px; border-radius: 999px; cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--brand); }
+
+    .result { margin-top: 22px; display: none; }
+    .price-card {
+      background: linear-gradient(180deg, var(--card-2), var(--card));
+      border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: var(--shadow);
+    }
+    .summary { font-size: 16px; color: var(--text); margin: 0 0 16px; line-height: 1.5; }
+    .price-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .price-box {
+      background: #0e1530; border: 1px solid var(--line); border-radius: 14px;
+      padding: 16px; text-align: center;
+    }
+    .price-box.typical { border-color: rgba(65,211,154,.5); background: rgba(65,211,154,.08); }
+    .price-box .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .price-box .value { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .price-box.typical .value { color: var(--green); }
+
+    .meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 4px; }
+    .tag {
+      font-size: 12px; background: #0e1530; border: 1px solid var(--line);
+      padding: 6px 10px; border-radius: 999px; color: var(--muted);
+    }
+    .tag b { color: var(--text); font-weight: 600; }
+
+    .section-title {
+      margin: 22px 0 10px; font-size: 13px; color: var(--brand);
+      text-transform: uppercase; letter-spacing: .06em;
+    }
+    .components { display: flex; flex-direction: column; gap: 8px; }
+    .comp {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+      background: #0e1530; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+    }
+    .comp-name { font-weight: 600; font-size: 14px; }
+    .comp-basis { display: block; color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+    .comp-price { white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--text); }
+
+    .explain { color: var(--text); line-height: 1.6; margin: 18px 0; font-size: 14px; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+    .cols h4, .drivers-wrap h4 { margin: 0 0 8px; font-size: 13px; color: var(--brand); text-transform: uppercase; letter-spacing: .06em; }
+    ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .drivers-wrap { margin-top: 18px; }
+
+    .confidence-wrap { margin-top: 18px; }
+    .confidence-bar { height: 8px; background: #0e1530; border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+    .confidence-fill { height: 100%; background: linear-gradient(90deg, var(--amber), var(--green)); width: 0; transition: width .5s ease; }
+    .footer-note { text-align: center; color: var(--muted); font-size: 12px; margin-top: 18px; }
+    .error { color: #ff8a8a; background: rgba(255,80,80,.08); border: 1px solid rgba(255,80,80,.3);
+      padding: 12px 14px; border-radius: 12px; margin-top: 16px; display: none; font-size: 14px; }
+    .spinner {
+      width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
+      border-radius: 50%; display: inline-block; animation: spin .7s linear infinite; vertical-align: -3px; margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 560px) { .cols { grid-template-columns: 1fr; } .price-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <span class="badge">GTA · Canada</span>
+      <h1>Price Anything</h1>
+      <p class="sub">Describe any task or project — we break it down and estimate the market price.</p>
+    </div>
+
+    <div class="panel">
+      <textarea id="task" placeholder="e.g. Build a landing page · Renovate a kitchen · Cater a 50-person wedding · Heart bypass surgery"></textarea>
+      <div class="row">
+        <button id="go">Estimate price</button>
+        <div class="examples">
+          <span class="chip">Build a landing page</span>
+          <span class="chip">Clean a 3-bedroom house after renovation</span>
+          <span class="chip">Renovate a small kitchen</span>
+          <span class="chip">Cater a 50-person wedding</span>
+        </div>
+      </div>
+      <div class="error" id="error"></div>
+    </div>
+
+    <div class="result" id="result">
+      <div class="price-card">
+        <p class="summary" id="summary"></p>
+
+        <div class="price-grid">
+          <div class="price-box"><div class="label">Low</div><div class="value" id="low"></div></div>
+          <div class="price-box typical"><div class="label">Typical</div><div class="value" id="typical"></div></div>
+          <div class="price-box"><div class="label">High</div><div class="value" id="high"></div></div>
+        </div>
+
+        <div class="meta" id="meta"></div>
+
+        <div class="section-title">Cost breakdown</div>
+        <div class="components" id="components"></div>
+
+        <p class="explain" id="explain"></p>
+
+        <div class="cols">
+          <div>
+            <h4>What you get</h4>
+            <ul id="deliverables"></ul>
+          </div>
+          <div>
+            <h4>Assumptions</h4>
+            <ul id="assumptions"></ul>
+          </div>
+        </div>
+
+        <div class="drivers-wrap" id="drivers-wrap">
+          <h4>Key price drivers</h4>
+          <ul id="drivers"></ul>
+        </div>
+
+        <div class="confidence-wrap">
+          <div class="meta" style="margin-bottom:6px;"><span class="tag">Confidence <b id="confidence-label"></b></span></div>
+          <div class="confidence-bar"><div class="confidence-fill" id="confidence-fill"></div></div>
+        </div>
+      </div>
+      <div class="footer-note">AI-reasoned estimate · labour grounded in GTA market rates · prices in <span id="currency">CAD</span></div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const taskEl = $("task");
+    const goEl = $("go");
+
+    const esc = (s) =>
+      String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+    document.querySelectorAll(".chip").forEach((c) =>
+      c.addEventListener("click", () => { taskEl.value = c.textContent; taskEl.focus(); })
+    );
+
+    const fmt = (n, cur) =>
+      new Intl.NumberFormat("en-CA", { style: "currency", currency: cur || "CAD", maximumFractionDigits: 0 })
+        .format(Number(n) || 0);
+
+    async function predict() {
+      const task = taskEl.value.trim();
+      $("error").style.display = "none";
+      if (task.length < 3) {
+        $("error").textContent = "Please describe the task in a bit more detail.";
+        $("error").style.display = "block";
+        return;
+      }
+      goEl.disabled = true;
+      const stages = [
+        "Analyzing the task…",
+        "Breaking down cost components…",
+        "Pricing each component…",
+        "Grounding in GTA market rates…",
+        "Finalizing the estimate…",
+      ];
+      let si = 0;
+      const setStage = () => { goEl.innerHTML = `<span class="spinner"></span>${stages[si]}`; };
+      setStage();
+      const timer = setInterval(() => { si = Math.min(si + 1, stages.length - 1); setStage(); }, 2200);
+      try {
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ task }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || `Request failed (${res.status})`);
+        }
+        render(await res.json());
+      } catch (e) {
+        $("error").textContent = e.message;
+        $("error").style.display = "block";
+      } finally {
+        clearInterval(timer);
+        goEl.disabled = false;
+        goEl.textContent = "Estimate price";
+      }
+    }
+
+    function list(el, arr) {
+      el.innerHTML = (arr && arr.length ? arr : ["—"]).map((x) => `<li>${esc(x)}</li>`).join("");
+    }
+
+    function render(d) {
+      const cur = d.currency || "CAD";
+      $("currency").textContent = cur;
+      $("summary").textContent = d.summary || "";
+      $("low").textContent = fmt(d.price_low, cur);
+      $("typical").textContent = fmt(d.price_typical, cur);
+      $("high").textContent = fmt(d.price_high, cur);
+
+      $("meta").innerHTML = d.category
+        ? `<span class="tag">Type <b>${esc(d.category)}</b></span>`
+        : "";
+
+      const comps = d.components || [];
+      $("components").innerHTML = comps.length
+        ? comps.map((c) => `
+            <div class="comp">
+              <div>
+                <span class="comp-name">${esc(c.name)}</span>
+                ${c.basis ? `<span class="comp-basis">${esc(c.basis)}</span>` : ""}
+              </div>
+              <div class="comp-price">${fmt(c.low, cur)} – ${fmt(c.high, cur)}</div>
+            </div>`).join("")
+        : `<div class="comp"><div class="comp-name">Total estimate</div>
+             <div class="comp-price">${fmt(d.price_low, cur)} – ${fmt(d.price_high, cur)}</div></div>`;
+
+      $("explain").textContent = d.reasoning || "";
+
+      list($("deliverables"), d.deliverables);
+      list($("assumptions"), d.assumptions);
+
+      const drivers = d.drivers || [];
+      $("drivers-wrap").style.display = drivers.length ? "block" : "none";
+      list($("drivers"), drivers);
+
+      const pct = Math.round((d.confidence || 0) * 100);
+      $("confidence-label").textContent = pct + "%";
+      $("confidence-fill").style.width = pct + "%";
+
+      $("result").style.display = "block";
+      $("result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    goEl.addEventListener("click", predict);
+    taskEl.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") predict();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Minimum versions chosen so pip uses prebuilt wheels on Python 3.13/3.14
+# (avoids compiling pydantic-core from Rust source).
+fastapi>=0.118
+uvicorn[standard]>=0.34
+groq>=0.13
+openai>=1.55
+pydantic>=2.12
+pydantic-settings>=2.7
+python-dotenv>=1.0
