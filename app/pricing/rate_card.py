@@ -28,6 +28,14 @@ SOURCES (GTA / Canada, 2026):
   Admin/VA      : Canada jr $18-30, mid $30-50, sr $50-80/hr
   Photo/Video   : student $40-110/hr; event $150-500/hr; portrait $350-950/session
   Tutoring      : Toronto $30-100/hr (math avg ~$56, English ~$35)
+  Accounting    : Toronto bookkeeper jr $28-46, mid $46-79, sr $79-127; CPA/tax higher
+  Legal         : Ontario paralegal service fees $150-350/hr; FLSP family $70-300/hr
+  Consulting    : Canada jr $45-72, mid $72-125, sr $125-200; Toronto mgmt avg ~$90/hr
+  IT support    : IT contractor jr $70-90, mid $100-130, sr $140-180; helpdesk lower
+  Data/analytics: Toronto data analyst jr $42-68, mid $68-116, sr $116-182/hr
+  Translation   : $40-80/hr (general $25-75, specialized $60-150); ~$0.10-0.30/word
+  Architecture  : freelance CAD drafter $40-80/hr; interior design consult $125-275/hr
+  HR/recruiting : HR consulting $150-400/hr (quality); jr-mid $45-125/hr
 """
 
 from app.schemas import Category, Complexity, SkillLevel
@@ -51,6 +59,15 @@ RATE_CARD: dict[Category, dict[SkillLevel, float]] = {
     Category.photography_video: {SkillLevel.junior: 45, SkillLevel.mid: 80, SkillLevel.senior: 140},
     Category.tutoring: {SkillLevel.junior: 30, SkillLevel.mid: 48, SkillLevel.senior: 75},
     Category.events: {SkillLevel.junior: 28, SkillLevel.mid: 45, SkillLevel.senior: 70},
+    # --- White-collar / professional services ---
+    Category.accounting: {SkillLevel.junior: 40, SkillLevel.mid: 70, SkillLevel.senior: 120},
+    Category.legal: {SkillLevel.junior: 90, SkillLevel.mid: 175, SkillLevel.senior: 300},
+    Category.consulting: {SkillLevel.junior: 65, SkillLevel.mid: 110, SkillLevel.senior: 190},
+    Category.it_support: {SkillLevel.junior: 50, SkillLevel.mid: 90, SkillLevel.senior: 150},
+    Category.data_analytics: {SkillLevel.junior: 50, SkillLevel.mid: 90, SkillLevel.senior: 150},
+    Category.translation: {SkillLevel.junior: 35, SkillLevel.mid: 55, SkillLevel.senior: 90},
+    Category.architecture_design: {SkillLevel.junior: 45, SkillLevel.mid: 85, SkillLevel.senior: 160},
+    Category.hr_recruiting: {SkillLevel.junior: 55, SkillLevel.mid: 95, SkillLevel.senior: 160},
     Category.general: {SkillLevel.junior: 25, SkillLevel.mid: 40, SkillLevel.senior: 60},
 }
 

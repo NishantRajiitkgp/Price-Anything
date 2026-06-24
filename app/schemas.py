@@ -22,6 +22,15 @@ class Category(str, Enum):
     photography_video = "photography_video"
     tutoring = "tutoring"
     events = "events"
+    # White-collar / professional services
+    accounting = "accounting"
+    legal = "legal"
+    consulting = "consulting"
+    it_support = "it_support"
+    data_analytics = "data_analytics"
+    translation = "translation"
+    architecture_design = "architecture_design"
+    hr_recruiting = "hr_recruiting"
     general = "general"
 
 
